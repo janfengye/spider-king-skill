@@ -16,15 +16,15 @@
 
 ## 当前版本
 
-**Spider King 7.0**
+**Spider King 8.0**
 
-> 从“可调度作战系统”，升级为“先 Auto Judge、再按角色取证、只走已挂载 MCP 的协议恢复技能”。
+> 在 7.0 的 Auto Judge 之上，把调试取证扩成可降级的证据角色，并把重放身份、未知风控加路和结论升级收成硬门禁。
 
 先记住三点：
 
 1. **先判后开工具**：`artifact-only` / `live-target` / `continuation` 由信号决定，禁止先开浏览器再编理由
-2. **线上目标有硬顺序**：先 `fingerprint-baseline`，再 `debugger-trace`；默认 `chrome-devtools` → `js-reverse`
-3. **Camoufox 不是默认**：只有指纹压力被证明，或干净基线失败时，才升级 managed profile
+2. **调试取证可以降级**：默认仍是 `chrome-devtools` → `js-reverse`。同一宿主已经要做 DP / initiator 时，不要再开第二个 Chrome。没有 attach，或页面钩子有观察者毒性时，用 `silent-value-capture` 补 `debugger-trace`；它不能替代基线，也不能进入最终回放
+3. **重放身份和加路有门禁**：锁已安装的 curl impersonate，不要把更新的线上 Chrome 大版本抄到更低的 impersonate。未知风控先逆被拒绝的那条请求，未证明的额外路线一轮最多一条。Camoufox 仍不是默认
 
 ## 核心定位
 
@@ -40,6 +40,56 @@
 一句话概括：
 
 > 它是一套把 hostile web client 还原成 stable protocol collector 的方法论与执行框架。
+
+## 8.0 更新了什么
+
+相对 7.0，8.0 补的是取证手段、状态连续性和结论升级门禁，不是再加一套 profile。
+
+### 1. debugger-trace 有第二条手段
+
+- 默认仍是 `js-reverse`
+- attach 缺失，或 page-world hook 观察者效应不可接受时，走 `references/silent-value-capture-playbook.md`
+- 分清 `launch` 和 `attach`；缺口记 `debugger_attach_gap` / `silent_value_capture_gap`
+- silent-value-capture 只补调试取证，不拥有 `compact-replay` 或 `collector`
+
+### 2. 单宿主双角色
+
+已经必须做 DP / initiator 时，`js-reverse` 可以在同一个宿主上依次承担 `fingerprint-baseline` 和 `debugger-trace`。不要为了仪式再启动第二个 Chrome。
+
+更窄的例外只有 `transport-only direct-endpoint`：只为一条精确端点交付 collector，且负对照和业务 oracle 都过了，才可以不宣称已经理解整页运行时。见 `references/startup-triage-playbook.md`。
+
+### 3. 重放身份、加路和互证
+
+- 回放身份锁在本机已安装的 curl impersonate Chrome 大版本
+- 未知风控先逆被拒绝的请求；未证明的额外路线一轮最多一条，而且只有省略它会改变 oracle 时才加
+- 把假设升成 gate-family、升级一档，或交给 specialist 之前，先过 `references/evidence-corroboration-gate.md`。一个状态码、cookie 名、token 名或旧笔记只是假设
+
+### 4. 新增场景 playbook
+
+| 文件 | 用途 |
+|---|---|
+| `references/silent-value-capture-playbook.md` | attach 缺失或页面取证有观察者毒性时的调试取证 |
+| `references/evidence-corroboration-gate.md` | 结论升级前的互证门禁 |
+| `references/signer-parity-chain-playbook.md` | 本地签名几乎对齐但仍失败时，找第一处发散 |
+| `references/runtime-state-continuity-playbook.md` | 多次调用的 JS / VM / WASM / SDK 状态连续性 |
+| `references/parameter-ownership-playbook.md` | 动态字段归 Python、本地 helper，还是只能服务端签发 |
+| `references/positive-sample-ablation-playbook.md` | 官方路径能过、本地不能过时的因果消融 |
+| `references/verifier-morph-and-state-chain-playbook.md` | 多表面验证器能造出像真的 token 但仍被拒 |
+| `references/device-trust-sidecar-playbook.md` | 同会话设备 / 环境伴随请求 |
+| `references/local-sdk-env-patch-playbook.md` | 本地跑厂商指纹 SDK，HTTP 仍归 Python |
+| `references/anti-bot-class-playbook.md` | 按服务端如何绑定真相分类，而不是按品牌名 |
+| `references/failure-surface-taxonomy.md` | 失败表面分类 |
+
+### 5. 经验卡和发布卫生
+
+- 可复用不变式进 `references/experience-cards/`，配套矩阵在 `references/experience-fixtures/`
+- `scripts/experience_fixture_check.py` 与 `tests/test_experience_fixtures.py` 检查这些卡
+- env-patch 增加运行时连续性、timer queue 和 JSVMP interceptor contract 测试
+- 发布包重新带上 `.gitignore` 与 `pytest.ini`；`*.local.md`、缓存和 runner dump 不得进仓库
+
+### 6. 7.0 能力全部保留
+
+8.0 没有拆掉 Auto Judge、串行双角色、三大 profile、证据工具链和官方自测套件。
 
 ## 7.0 更新了什么
 
@@ -99,7 +149,7 @@ Camoufox 只是 **baseline host / ENV surface**，不是 `js-reverse` 替代品�
 
 ## 6.0 留下的底座
 
-6.0 把 Skill 从说明书推进成可调度、可执行、可验证的工程资产。7.0 默认继承这些能力：
+6.0 把 Skill 从说明书推进成可调度、可执行、可验证的工程资产。8.0 默认继承这些能力：
 
 - `Lightweight Dispatch`：`evidence` / `local-proof` / `compact-replay` / `collector`
 - Fast Routes：已知边界直接走 Hook / AST / env-patch / pure-Python rebuild
@@ -110,15 +160,15 @@ Camoufox 只是 **baseline host / ENV surface**，不是 `js-reverse` 替代品�
 
 基于本仓库实际内容：
 
-- 有效文件约 **169**
-- 根 playbook 约 **59**
+- 有效文件 **197**（技能树 195，另加本仓库的 `README.md` / `LICENSE`）
+- `references/` 根 Markdown **70**
 - 可执行 profile：**3** 套
-- 脚本约 **13**
-- 测试覆盖环境检查、证据归一化、脚手架、协议工具、validate_skill 等
+- 脚本 **14**
+- 测试文件 **12**，覆盖环境检查、经验卡、证据归一化、脚手架、协议工具、`validate_skill` 等
 
 ## 核心能力
 
-当前版本围绕 `chrome-devtools` 与 `js-reverse` 展开，强调 Auto Judge、轻量串行侦察、离线还原和 Python-first 交付。
+当前版本围绕 Auto Judge、可降级的 `debugger-trace`、离线还原和 Python-first 交付展开。默认基线仍是 `chrome-devtools`，默认可调试手段仍是 `js-reverse`。
 
 主要能力包括：
 
@@ -217,9 +267,12 @@ spider-king/
 ├── SKILL.md
 ├── agents/
 │   └── openai.yaml
+├── .gitignore
+├── pytest.ini
 ├── scripts/
 │   ├── check_reverse_env.py
 │   ├── crypto_fingerprint.py
+│   ├── experience_fixture_check.py
 │   ├── protocol_diff.py
 │   ├── scaffold_reverse_project.py
 │   ├── evidence_normalizer.py
@@ -233,10 +286,14 @@ spider-king/
 ├── tests/
 └── references/
     ├── mcp-routing-playbook.md
+    ├── silent-value-capture-playbook.md
+    ├── evidence-corroboration-gate.md
     ├── local-mcp-environment.md
     ├── doctrine-index.md
     ├── startup-triage-playbook.md
     ├── official-self-test-task-suite.md
+    ├── experience-cards/
+    ├── experience-fixtures/
     ├── examples/
     │   └── douyin-bdms-pure/
     └── profiles/
@@ -259,6 +316,10 @@ spider-king/
 按场景跳转：
 
 - MCP / 基线主机选择：`mcp-routing-playbook.md`
+- 静默取值：`silent-value-capture-playbook.md`
+- 结论互证：`evidence-corroboration-gate.md`
+- 签名发散定位：`signer-parity-chain-playbook.md`
+- 运行时状态连续：`runtime-state-continuity-playbook.md`
 - 本机 attach 占位：`local-mcp-environment.md`
 - 已知边界贴 Hook：`profiles/browser-hook-snippets/index.md`
 - 结构化还原 JS：`profiles/static-ast/index.md`
@@ -327,14 +388,15 @@ python scripts/validate_skill.py
 - browser-free / runtime-free 边界说清
 - 敏感值未进入公开日志或版本控制
 
-## 从 6.0 升级到 7.0
+## 从 7.0 升级到 8.0
 
-- 主方法论兼容，profile 和证据工具链继续用
-- 开局先读 `SKILL.md` 的 Auto Judge 与 `mcp-routing-playbook.md`
-- 低风险 live-target 默认 `chrome-devtools`，不要一上来开 Camoufox
-- 只路由当前会话已挂载的 MCP，磁盘上有源码不等于可用
-- 私人端口、profile 路径、API key 写到 skill 树外的 `*.local.md`
-- 发布或大改后至少跑 `validate_skill.py`
+- 主方法论兼容，Auto Judge、profile 和证据工具链继续用
+- `debugger-trace` 不再只有 attach 上的 `js-reverse`；缺口走 `silent-value-capture-playbook.md`
+- 已经在用 `js-reverse` 做 DP 时，不要再并行开第二个 Chrome
+- 回放锁本机 curl impersonate，不要追一个更高的线上 Chrome 大版本
+- 升格 gate-family 或交给 specialist 之前读 `evidence-corroboration-gate.md`
+- 私人端口、profile 路径、API key 仍写到 skill 树外的 `*.local.md`
+- 发布或大改后至少跑 `python scripts/validate_skill.py`
 
 ## 一句话总结
 
@@ -342,4 +404,4 @@ python scripts/validate_skill.py
 
 它是让你把浏览器里看起来神秘、脆弱、依赖上下文的行为，拆回成一条可验证、可复现、可长期运行的本地协议链路。
 
-**7.0 的强点，在于把工具选择从“先打开再解释”，推进到了“先判定、再按角色取证、只走已挂载能力”。**
+**8.0 的强点，在于调试取证可以降级，但重放身份、加路和结论升级不能降级。**
